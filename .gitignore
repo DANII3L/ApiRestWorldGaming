@@ -1,0 +1,73 @@
+# Archivos y carpetas de compilación
+bin/
+obj/
+
+# Archivos de usuario de Visual Studio/VSCode
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+.vscode/
+
+# Archivos de configuración y temporales
+*.log
+*.tmp
+*.temp
+*.cache
+*.pdb
+*.dbmdl
+*.bak
+*.swp
+*.sln.ide
+
+# Salidas de publicación
+publish/
+
+# Archivos de dependencias
+project.lock.json
+project.fragment.lock.json
+artifacts/
+
+# Archivos de configuración de Rider
+.idea/
+*.sln.iml
+
+# Archivos de configuración de Mac
+.DS_Store
+
+# Archivos de configuración de Windows
+Thumbs.db
+
+# Otros
+*.vspscc
+*.vssscc
+*.ncrunch*
+*.ndoc*
+_ReSharper*/
+*.[Rr]e[Ss]harper
+*.resharper
+
+# Archivos de salida de dotnet
+*.dll
+*.exe
+*.deps.json
+*.runtimeconfig.json
+*.staticwebassets.json
+*.pdb
+*.db
+*.mdb
+
+# Archivos de pruebas
+TestResults/
+
+# Archivos de paquetes NuGet
+*.nupkg
+*.snupkg
+.nuget/
+
+# Archivos de lock de NuGet
+project.assets.json
+project.nuget.cache
+
+# Archivos de configuración de usuario
+*.vs/ 
