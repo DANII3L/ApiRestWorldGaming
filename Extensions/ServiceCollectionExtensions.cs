@@ -37,7 +37,7 @@ namespace ApiRestWorldGaming.Extensions
             if (storageType.Equals("Azure", StringComparison.OrdinalIgnoreCase))
             {
                 services.AddScoped<IStorageService, AzureStorageService>();
-                services.AddScoped<AzureStorageInitializer>();
+                //services.AddScoped<AzureStorageInitializer>();
             }
             else
             {

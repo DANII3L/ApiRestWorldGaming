@@ -33,17 +33,17 @@ namespace ApiRestWorldGaming.Services
         {
             var result = await _dataService.EjecutarProcedimientoAsync<Usuarios>(
                 "crud_select_login",
-                loginRequestDto
+                new { Correo = loginRequestDto.Correo}
             );
 
             var authResponse = result.Data.FirstOrDefault();
 
-            if (authResponse == null || !_passwordArgon2.VerifyArgon2(loginRequestDto.Password, authResponse.Password))
+            if (authResponse == null || !_passwordArgon2.VerifyArgon2(loginRequestDto.Password, authResponse?.Password))
                 return (false, null, null);
 
             var token = GenerateJwtToken(authResponse);
 
-            authResponse.Password = "";
+            authResponse.Password = string.Empty;
 
             return (true, token, authResponse);
         }
@@ -52,12 +52,18 @@ namespace ApiRestWorldGaming.Services
         {
             try
             {
-                var result = await _dataService.EjecutarProcedimientoAsync<Usuarios>(
-                    "crud_insert_usuario",
-                    usuario
-                );  
+                await ValidateIPAddress(usuario.IpPublica ?? string.Empty);
 
-                return true;
+                usuario.Password = _passwordArgon2.Argon2(usuario.Password);
+                var result = await _dataService.EjecutarProcedimientoAsync<Usuarios>(
+                    "crud_upsert_usuarios",
+                    usuario
+                );
+
+                if (!result.IsSuccess)
+                    throw new Exception($"Error al registrar usuario: {result.Message}");
+
+                return result.IsSuccess;
             }
             catch (Exception ex)
             {
@@ -65,11 +71,11 @@ namespace ApiRestWorldGaming.Services
             }
         }
 
-        public async Task<bool> CambiarPasswordAsync(int entidadId, string passwordActual, string passwordNuevo)
+        public Task<bool> CambiarPasswordAsync(int entidadId, string passwordActual, string passwordNuevo)
         {
             //var usuario = await _usuarioService.GetByIdAsync(entidadId);
             //if (usuario == null || !_passwordArgon2.VerifyArgon2(passwordActual, usuario.Password))
-                return false;
+                return Task.FromResult(false);
 
            // usuario.Password = _passwordArgon2.Argon2(passwordNuevo);
             //await _usuarioService.UpdateAsync(entidadId, usuario);
@@ -79,7 +85,7 @@ namespace ApiRestWorldGaming.Services
             //return true;
         }
 
-        public async Task<bool> RecuperarPasswordAsync(string correo)
+        public Task<bool> RecuperarPasswordAsync(string correo)
         {
            // var usuario = await _usuarioService.GetByEmailAsync(correo);
             //if (usuario == null)
@@ -91,7 +97,7 @@ namespace ApiRestWorldGaming.Services
 
            // await _auditoriaService.RegistrarAccionAsync(usuario.EntidadId, "RecuperacionPassword", "Solicitud de recuperación de contraseña");
 
-            return true;
+            return Task.FromResult(true);
         }
 
         private string GenerateJwtToken(Usuarios authResponseDto)
@@ -116,6 +122,25 @@ namespace ApiRestWorldGaming.Services
             );
 
             return new JwtSecurityTokenHandler().WriteToken(token);
+        }
+
+        private async Task ValidateIPAddress(string IpPublica)
+        {
+            if (string.IsNullOrWhiteSpace(IpPublica))
+                throw new Exception("IP Address is required");
+
+            var result = await _dataService.EjecutarProcedimientoAsync<Usuarios>(
+                    "crud_select_login",
+                    new { IpPublica = IpPublica }
+                );
+
+            if (!result.IsSuccess)
+                throw new Exception($"Error al validar la IP Address: {result.Message}");
+
+            var user = result.Data.FirstOrDefault();
+
+            if (user != null && user.IsBanned)
+                throw new Exception($"Usuario baneado, motivo: {user.MotivoBan} en la fecha: {user.FechaBan}");
         }
     }
 }

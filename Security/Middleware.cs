@@ -52,10 +52,12 @@ namespace ApiRestWorldGaming.Middlewares
             else if (exception is ArgumentException || exception is ArgumentNullException)
                 code = HttpStatusCode.BadRequest;
 
+            // Usar el mismo formato de respuesta que el resto de la aplicación
             var result = JsonSerializer.Serialize(new
             {
-                error = exception.Message,
-                status = (int)code
+                success = false,
+                message = exception.Message,
+                data = (object?)null
             });
 
             // Log simple a consola (puedes usar un logger real)
@@ -277,7 +279,7 @@ namespace ApiRestWorldGaming.Middlewares
 
         public async Task InvokeAsync(HttpContext context)
         {
-            string ipAddress = context.Connection.RemoteIpAddress?.ToString();
+            string? ipAddress = context.Connection.RemoteIpAddress?.ToString();
             if (context.Request.Headers.ContainsKey("X-Forwarded-For"))
             {
                 ipAddress = context.Request.Headers["X-Forwarded-For"].FirstOrDefault();

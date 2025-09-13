@@ -14,14 +14,14 @@ namespace ApiRestWorldGaming.Services
 
         public AzureStorageService(IConfiguration configuration)
         {
-            _connectionString = configuration.GetConnectionString("AzureStorage") ?? 
+            _connectionString = configuration.GetConnectionString("AzureStorage") ??
                                configuration["AzureStorage:ConnectionString"];
-            
+
             if (string.IsNullOrEmpty(_connectionString))
             {
                 throw new ArgumentException("Azure Storage connection string is not configured");
             }
-            
+
             _blobServiceClient = new BlobServiceClient(_connectionString);
         }
 
@@ -40,7 +40,7 @@ namespace ApiRestWorldGaming.Services
 
             // Generar nombre único para el archivo
             string fileName = GenerateUniqueFileName(file.FileName);
-            
+
             // Obtener el contenedor
             var containerClient = _blobServiceClient.GetBlobContainerClient(containerName);
             await containerClient.CreateIfNotExistsAsync();
@@ -54,7 +54,7 @@ namespace ApiRestWorldGaming.Services
 
             // Configurar el blob como público para lectura
             await blobClient.SetAccessTierAsync(AccessTier.Hot);
-            
+
             // Configurar headers para cache
             var headers = new BlobHttpHeaders
             {
@@ -110,17 +110,17 @@ namespace ApiRestWorldGaming.Services
         private bool IsValidImageFile(IFormFile file)
         {
             var allowedExtensions = new[] { ".jpg", ".jpeg", ".png", ".gif", ".webp" };
-            var allowedMimeTypes = new[] { 
-                "image/jpeg", 
-                "image/png", 
-                "image/gif", 
-                "image/webp" 
+            var allowedMimeTypes = new[] {
+                "image/jpeg",
+                "image/png",
+                "image/gif",
+                "image/webp"
             };
 
             var extension = Path.GetExtension(file.FileName).ToLowerInvariant();
             var mimeType = file.ContentType.ToLowerInvariant();
 
-            return allowedExtensions.Contains(extension) && 
+            return allowedExtensions.Contains(extension) &&
                    allowedMimeTypes.Contains(mimeType);
         }
 
@@ -128,14 +128,14 @@ namespace ApiRestWorldGaming.Services
         {
             var extension = Path.GetExtension(originalFileName);
             var fileNameWithoutExtension = Path.GetFileNameWithoutExtension(originalFileName);
-            
+
             // Limpiar el nombre del archivo (solo letras, números y guiones)
             var cleanName = Regex.Replace(fileNameWithoutExtension, @"[^a-zA-Z0-9\-]", "");
-            
+
             // Generar timestamp único
             var timestamp = DateTime.UtcNow.ToString("yyyyMMdd_HHmmss");
             var random = Guid.NewGuid().ToString("N").Substring(0, 8);
-            
+
             return $"{cleanName}_{timestamp}_{random}{extension}";
         }
 

@@ -17,13 +17,7 @@ namespace ApiRestWorldGaming.Services
             _logger = logger;
             _validEntityTypes = new Dictionary<string, Type>
             {
-                { "usuarios", typeof(UsuarioDto) },
-                { "persona", typeof(Persona) },
-                { "empresa", typeof(Empresa) },
-                { "entidad", typeof(Entidad) },
-                { "cliente", typeof(Cliente) },
-                { "clientePersona", typeof(ClientePersona) },
-                { "contacto", typeof(Contacto) } 
+                { "usuarios", typeof(Usuarios) },
             };
         }
 

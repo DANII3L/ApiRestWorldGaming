@@ -3,7 +3,6 @@ namespace ApiRestWorldGaming.Models
     public class Usuarios
     {
         public int Id { get; set; }
-        public int EntidadId { get; set; }
         public string Nombre { get; set; } = string.Empty;
         public string Apellidos { get; set; } = string.Empty;
         public string Correo { get; set; } = string.Empty;
