@@ -70,4 +70,30 @@ project.assets.json
 project.nuget.cache
 
 # Archivos de configuración de usuario
-*.vs/ 
+*.vs/
+
+# Archivos de configuración con secretos
+appsettings.Production.json
+appsettings.Local.json
+appsettings.Development.json
+*.secrets.json
+secrets.json
+
+# Archivos de configuración de Azure
+azure-pipelines.yml
+azure-pipelines.yaml
+
+# Archivos de configuración de NuGet con tokens
+nuget.config
+.nuget/NuGet.config
+
+# Archivos de configuración de base de datos
+*.db
+*.sqlite
+*.sqlite3
+
+# Archivos de configuración de desarrollo local
+.env
+.env.local
+.env.development
+.env.production 
