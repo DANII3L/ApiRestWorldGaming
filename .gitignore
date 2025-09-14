@@ -75,6 +75,7 @@ project.nuget.cache
 # Archivos de configuración con secretos
 appsettings.Production.json
 appsettings.Local.json
+appsettings.json
 appsettings.Development.json
 *.secrets.json
 secrets.json

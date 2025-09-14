@@ -1,24 +1,65 @@
-using ApiRestWorldGaming.Models;
-using ApiRestWorldGaming.Models.Dtos;
 using ApiRestWorldGaming.Services.Interface;
+using System.Reflection;
 
 namespace ApiRestWorldGaming.Services
 {
     /// <summary>
-    /// Configuración de servicios dinámicos con tipos de entidades
+    /// Configuración de servicios dinámicos con tipos de entidades auto-detectados
     /// </summary>
     public class DynamicServiceConfiguration : IDynamicServiceConfiguration
     {
-        private readonly Dictionary<string, Type> _validEntityTypes;
-        private readonly ILogger<DynamicServiceConfiguration> _logger;
+        private Dictionary<string, Type> _validEntityTypes;
 
-        public DynamicServiceConfiguration(ILogger<DynamicServiceConfiguration> logger)
+        public DynamicServiceConfiguration()
         {
-            _logger = logger;
-            _validEntityTypes = new Dictionary<string, Type>
+            _validEntityTypes = new Dictionary<string, Type>();
+            AutoDiscoverEntityTypes();
+        }
+
+        /// <summary>
+        /// Descubre automáticamente todos los tipos de entidades en el namespace Models
+        /// </summary>
+        private void AutoDiscoverEntityTypes()
+        {
+            try
             {
-                { "usuarios", typeof(Usuarios) },
-            };
+                // Obtener el assembly actual
+                var assembly = Assembly.GetExecutingAssembly();
+                
+                // Obtener todos los tipos del namespace ApiRestWorldGaming.Models
+                var modelTypes = assembly.GetTypes()
+                    .Where(t => t.Namespace == "ApiRestWorldGaming.Models" && 
+                               !t.Namespace!.Contains("Dtos") && 
+                               !t.Namespace!.Contains("Enums") &&
+                               t.IsClass && 
+                               !t.IsAbstract &&
+                               !t.Name.EndsWith("Dto") &&
+                               !t.Name.EndsWith("Parameters") &&
+                               !t.Name.EndsWith("Paginacion") &&
+                               !t.Name.EndsWith("Result"))
+                    .ToList();
+
+                foreach (var type in modelTypes)
+                {
+                    var entityKey = ConvertTypeNameToEntityKey(type.Name);
+                    _validEntityTypes[entityKey] = type;
+                }
+            }
+            catch (Exception ex)
+            {
+                throw new Exception($"Error al auto-detectar tipos de entidades: {ex.Message}");
+            }
+        }
+
+        /// <summary>
+        /// Convierte el nombre del tipo a una clave de entidad (ej: "Juegos" -> "juegos")
+        /// </summary>
+        private string ConvertTypeNameToEntityKey(string typeName)
+        {
+            // Convertir PascalCase a camelCase
+            if (string.IsNullOrEmpty(typeName)) return typeName;
+            
+            return char.ToLower(typeName[0]) + typeName[1..];
         }
 
         public Dictionary<string, Type> GetValidEntityTypes()
@@ -26,6 +67,9 @@ namespace ApiRestWorldGaming.Services
             return new Dictionary<string, Type>(_validEntityTypes);
         }
 
+        /// <summary>
+        /// Registra manualmente un tipo de entidad (opcional, para casos especiales)
+        /// </summary>
         public void RegisterEntityType(string entityType, Type entityClass)
         {
             if (string.IsNullOrWhiteSpace(entityType))
@@ -36,12 +80,9 @@ namespace ApiRestWorldGaming.Services
 
             var key = entityType.ToLower();
             if (_validEntityTypes.ContainsKey(key))
-            {
-                _logger.LogWarning("El tipo de entidad '{EntityType}' ya está registrado. Sobrescribiendo.", entityType);
-            }
-
+                throw new Exception($"El tipo de entidad '{entityType}' ya está registrado. Sobrescribiendo.");
+            
             _validEntityTypes[key] = entityClass;
-            _logger.LogInformation("Nuevo tipo de entidad registrado: {EntityType} -> {EntityClass}", entityType, entityClass.Name);
         }
 
         public bool IsValidEntityType(string entityType)

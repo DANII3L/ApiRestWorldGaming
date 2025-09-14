@@ -64,6 +64,27 @@ namespace ApiRestWorldGaming.Services
                 return StoredProcedureResult<IEnumerable<TResult>>.Failure(ex);
             }
         }
+        public async Task<BulkOperationResult> ActualizarDatosMasivamenteAsync<TModel>(string procedureName, IEnumerable<object> data, string keyColumn) where TModel : class
+        {
+            var parametrosActualizacion = new BulkUpdateParameters(
+                connectionString: connectionString,
+                procedureName: procedureName,
+                data: data,
+                keyColumn: keyColumn
+            );
 
+            return await base.ActualizarDatosMasivamenteAsync<TModel>(parametrosActualizacion);
+        }
+
+        public async Task<BulkOperationResult> InsertarDatosMasivamenteAsync<TModel>(string procedureName, IEnumerable<object> data) where TModel : class
+        {
+            var parametrosInsercion = new BulkInsertParameters(
+                connectionString: connectionString,
+                procedureName: procedureName,
+                data: data
+            );
+
+            return await base.InsertarDatosMasivamenteAsync<TModel>(parametrosInsercion);
+        }
     }
 }

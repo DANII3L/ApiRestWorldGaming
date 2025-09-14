@@ -8,80 +8,45 @@ namespace ApiRestWorldGaming.Services
     public class DynamicService : IDynamicService
     {
         private readonly IDataService _dataService;
-        private readonly ILogger<DynamicService> _logger;
         private readonly IRequestService _requestService;
         private readonly IDynamicServiceConfiguration _configuration;
+        private readonly DynamicFilterService _filterService;
 
-        // Cache para métodos genéricos de EjecutarProcedimientoAsync
-        private static readonly Dictionary<Type, MethodInfo> _cachedGenericMethods = new();
-        private static readonly object _cacheLock = new object();
-
-        public DynamicService(IDataService dataService, ILogger<DynamicService> logger, IRequestService requestService, IDynamicServiceConfiguration configuration)
+        public DynamicService(IDataService dataService, IRequestService requestService, IDynamicServiceConfiguration configuration, DynamicFilterService filterService)
         {
             _dataService = dataService;
-            _logger = logger;
             _requestService = requestService;
             _configuration = configuration;
+            _filterService = filterService;
         }
 
         /// <summary>
-        /// Método optimizado que usa el helper para reducir duplicación
+        /// Ejecuta operaciones dinámicas sobre entidades
         /// </summary>
-        public async Task<PagedResult<T>> ExecuteMethodDynamicAsync<T>(string entityType, string operation, object? model = null)
+        public async Task<PagedResult<T>> ExecuteMethodDynamicAsync<T>(DynamicRequestDto request)
         {
-            try
-            {
-                ValidateEntityType(entityType);
-                var result = await ExecuteProcedureAsync(entityType, operation, model);
-                ValidateResult(result.Data, entityType);
+            var entityType = request.EntityType;
+            var parameters = _filterService.parametersDynamic(request.Parameters);
 
-                return CreatePagedResult<T>(result.Data);
-            }
-            catch (Exception ex)
-            {
-                throw;
-            }
+            ValidateEntityType(entityType);
+            var result = await ExecuteProcedureAsync(entityType, request.Operation, parameters);
+            ValidateResult(result.Data, entityType);
+
+            return CreatePagedResult<T>(result.Data);
         }
 
-        public IEnumerable<string> GetValidEntityTypes()
-        {
-            return _configuration.GetValidEntityTypes().Keys;
-        }
-
-        public Type? GetEntityType(string entityType)
-        {
-            return _configuration.GetEntityType(entityType);
-        }
 
         /// <summary>
-        /// Método para obtener estadísticas de uso
+        /// Valida el tipo de entidad
         /// </summary>
-        public Dictionary<string, object> GetServiceInfo()
-        {
-            var ValidateEntityType = _configuration.GetValidEntityTypes();
-            return new Dictionary<string, object>
-            {
-                { "ValidEntityTypes", ValidateEntityType.ToList() },
-                { "TotalEntityTypes", ValidateEntityType.Count },
-                { "ServiceName", nameof(DynamicService) }
-            };
-        }
-
-        #region Métodos de Validación
-
-        /// <summary>
-        /// Valida el tipo de entidad y retorna el tipo encontrado
-        /// </summary>
-        private Type ValidateEntityType(string entityType)
+        private void ValidateEntityType(string entityType)
         {
             if (string.IsNullOrWhiteSpace(entityType))
                 throw new ArgumentException("El tipo de entidad no puede estar vacío");
 
-            var type = GetEntityType(entityType);
+            var type = _configuration.GetEntityType(entityType);
             if (type == null)
-                throw new ArgumentException($"Tipo de entidad '{entityType}' no válido. Tipos válidos: {string.Join(", ", GetValidEntityTypes())}");
-
-            return type;
+                throw new ArgumentException($"Tipo de entidad '{entityType}' no válido");
         }
 
         /// <summary>
@@ -91,25 +56,7 @@ namespace ApiRestWorldGaming.Services
         {
             if (result == null)
                 throw new Exception($"No se obtuvo resultado al procesar {entityType}");
-
-            // Validar que el resultado tenga las propiedades esperadas
-            var resultType = result.GetType();
-            var expectedProperties = new[] { "EntidadId", "Nombre" };
-
-            foreach (var propName in expectedProperties)
-            {
-                var property = resultType.GetProperty(propName);
-                if (property != null)
-                {
-                    var value = property.GetValue(result);
-                    if (propName == "EntidadId" && (value == null || Convert.ToInt32(value) <= 0))
-                    {
-                        _logger.LogWarning("El resultado para {EntityType} no tiene un ID válido", entityType);
-                    }
-                }
-            }
         }
-        #endregion
 
 
         /// <summary>
@@ -138,7 +85,7 @@ namespace ApiRestWorldGaming.Services
                 var storedProcedureResult = taskResult!.GetType().GetProperty("Result")!.GetValue(taskResult);
 
                 // Convertir StoredProcedureResult a ApiResponse
-                return ConvertStoredProcedureResultToApiResponse(storedProcedureResult);
+                return ConvertStoredProcedureResultToApiResponse(storedProcedureResult!);
             }
             catch (Exception ex)
             {
@@ -206,7 +153,7 @@ namespace ApiRestWorldGaming.Services
 
                 return 0;
             }
-            catch (Exception ex)
+            catch
             {
                 return 0;
             }
@@ -241,7 +188,7 @@ namespace ApiRestWorldGaming.Services
                 var entityTypeKey = dict.Keys.First();
                 var entityData = dict[entityTypeKey];
 
-                var entityTypeFromDict = GetEntityType(entityTypeKey);
+                var entityTypeFromDict = _configuration.GetEntityType(entityTypeKey);
                 if (entityTypeFromDict == null)
                     throw new ArgumentException($"Tipo de entidad '{entityTypeKey}' no encontrado.");
 
@@ -253,7 +200,7 @@ namespace ApiRestWorldGaming.Services
                 if (!result.Success)
                     throw new Exception($"Error al ejecutar {operation} en {entityTypeKey}: {result.Message}");
 
-                return result.Data;
+                return result.Data ?? new object();
             }
             else
                 throw new ArgumentException("Cada elemento del array debe ser un diccionario con una sola clave (el tipo de entidad).");
@@ -262,7 +209,7 @@ namespace ApiRestWorldGaming.Services
         private async Task<ApiResponse<object>> ExecuteMethodDynamicAsync(string entityType, string operation, object? model)
         {
             // Lógica normal (un solo modelo)
-            var entityTypeFromDictSingle = GetEntityType(entityType);
+            var entityTypeFromDictSingle = _configuration.GetEntityType(entityType);
             if (entityTypeFromDictSingle == null)
                 throw new ArgumentException($"Tipo de entidad '{entityType}' no encontrado en ValidEntityTypes");
 
@@ -281,19 +228,14 @@ namespace ApiRestWorldGaming.Services
         }
 
         /// <summary>
-        /// Convierte Dictionary a objeto anónimo para compatibilidad con procedimientos almacenados
+        /// Convierte Dictionary a ExpandoObject para compatibilidad con procedimientos almacenados
         /// </summary>
         private object? ConvertDictionaryToAnonymousObject(object? model)
         {
             if (model is Dictionary<string, object> dict && dict.Any())
             {
-                // Crear un objeto anónimo dinámicamente
-                var properties = dict.Select(kvp => new { Name = kvp.Key, Value = kvp.Value }).ToArray();
-
-                // Usar ExpandoObject para crear un objeto dinámico
                 var expando = new System.Dynamic.ExpandoObject() as IDictionary<string, object>;
-                foreach (var prop in properties) expando[prop.Name] = prop.Value;
-
+                foreach (var kvp in dict) expando[kvp.Key] = kvp.Value;
                 return expando;
             }
 
@@ -305,63 +247,53 @@ namespace ApiRestWorldGaming.Services
         /// </summary>
         private PagedResult<T> CreatePagedResult<T>(object? data)
         {
-            var pagedResult = new PagedResult<T>();
-
-            // Obtener parámetros de paginación del RequestService
             var paginationParams = GetPaginationParametersFromRequestService();
-            pagedResult.PageNumber = paginationParams.PageNumber;
-            pagedResult.PageSize = paginationParams.PageSize;
-
-            // Verificar si data es un objeto que contiene Data y TotalRecords
-            if (data != null && data.GetType().GetProperty("Data") != null && data.GetType().GetProperty("TotalRecords") != null)
+            var pagedResult = new PagedResult<T>
             {
-                var dataProperty = data.GetType().GetProperty("Data");
-                var totalRecordsProperty = data.GetType().GetProperty("TotalRecords");
+                PageNumber = paginationParams.PageNumber,
+                PageSize = paginationParams.PageSize
+            };
 
-                var actualData = dataProperty?.GetValue(data);
-                var totalRecords = totalRecordsProperty?.GetValue(data);
+            // Extraer datos y totalRecords del objeto de respuesta
+            var (actualData, totalRecords) = ExtractDataAndTotalRecords(data);
 
-                if (actualData is IEnumerable<T> enumerableData)
-                {
-                    pagedResult.ListFind = enumerableData;
-                    pagedResult.TotalRecords = totalRecords != null ? Convert.ToInt32(totalRecords) : enumerableData.Count();
-                }
-                else if (actualData is IEnumerable<object> objectData)
-                {
-                    // Convertir IEnumerable<object> a IEnumerable<T> si es posible
-                    var convertedData = objectData.Cast<T>();
-                    pagedResult.ListFind = convertedData;
-                    pagedResult.TotalRecords = totalRecords != null ? Convert.ToInt32(totalRecords) : objectData.Count();
-                }
-                else
-                {
-                    pagedResult.ListFind = new List<T>();
-                    pagedResult.TotalRecords = totalRecords != null ? Convert.ToInt32(totalRecords) : 0;
-                }
+            // Procesar datos según su tipo
+            if (actualData is IEnumerable<T> enumerableData)
+            {
+                pagedResult.ListFind = enumerableData;
+                pagedResult.TotalRecords = totalRecords ?? enumerableData.Count();
+            }
+            else if (actualData is IEnumerable<object> objectData)
+            {
+                pagedResult.ListFind = objectData.Cast<T>();
+                pagedResult.TotalRecords = totalRecords ?? objectData.Count();
             }
             else
             {
-                // Fallback para el caso anterior (sin TotalRecords del procedimiento)
-                if (data is IEnumerable<T> enumerableData)
-                {
-                    pagedResult.ListFind = enumerableData;
-                    pagedResult.TotalRecords = enumerableData.Count();
-                }
-                else if (data is IEnumerable<object> objectData)
-                {
-                    // Convertir IEnumerable<object> a IEnumerable<T> si es posible
-                    var convertedData = objectData.Cast<T>();
-                    pagedResult.ListFind = convertedData;
-                    pagedResult.TotalRecords = objectData.Count();
-                }
-                else
-                {
-                    pagedResult.ListFind = new List<T>();
-                    pagedResult.TotalRecords = 0;
-                }
+                pagedResult.ListFind = new List<T>();
+                pagedResult.TotalRecords = totalRecords ?? 0;
             }
 
             return pagedResult;
+        }
+
+        /// <summary>
+        /// Extrae datos y totalRecords del objeto de respuesta
+        /// </summary>
+        private (object? data, int? totalRecords) ExtractDataAndTotalRecords(object? responseData)
+        {
+            if (responseData?.GetType().GetProperty("Data") != null && responseData.GetType().GetProperty("TotalRecords") != null)
+            {
+                var dataProperty = responseData.GetType().GetProperty("Data");
+                var totalRecordsProperty = responseData.GetType().GetProperty("TotalRecords");
+
+                var actualData = dataProperty?.GetValue(responseData);
+                var totalRecords = totalRecordsProperty?.GetValue(responseData);
+
+                return (actualData, totalRecords != null ? Convert.ToInt32(totalRecords) : null);
+            }
+
+            return (responseData, null);
         }
 
         /// <summary>
@@ -371,48 +303,13 @@ namespace ApiRestWorldGaming.Services
         {
             try
             {
-                var paginationParams = _requestService.GetPaginationParameters();
-                return paginationParams ?? new ModelPaginacion();
+                return _requestService.GetPaginationParameters() ?? new ModelPaginacion();
             }
-            catch (Exception ex)
+            catch
             {
                 return new ModelPaginacion();
             }
         }
 
-        /// <summary>
-        /// Limpia el cache de métodos genéricos
-        /// </summary>
-        public void ClearCache()
-        {
-            lock (_cacheLock)
-                _cachedGenericMethods.Clear();
-        }
-
-        /// <summary>
-        /// Obtiene estadísticas del cache
-        /// </summary>
-        public Dictionary<string, object> GetCacheStatistics()
-        {
-            lock (_cacheLock)
-                return new Dictionary<string, object>
-                {
-                    { "CachedMethodsCount", _cachedGenericMethods.Count },
-                    { "CachedTypes", _cachedGenericMethods.Keys.Select(t => t.Name).ToList() },
-                    { "CacheSize", _cachedGenericMethods.Count * 8 } // Estimación aproximada (8 bytes por método)
-                };
-        }
-
-        /// <summary>
-        /// Obtiene información extendida del servicio incluyendo estadísticas de cache
-        /// </summary>
-        public Dictionary<string, object> GetExtendedServiceInfo()
-        {
-            var baseInfo = GetServiceInfo();
-            var cacheStats = GetCacheStatistics();
-
-            return baseInfo.Concat(cacheStats)
-                          .ToDictionary(x => x.Key, x => x.Value);
-        }
     }
 }

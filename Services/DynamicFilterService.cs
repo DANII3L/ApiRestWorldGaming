@@ -124,5 +124,15 @@ namespace ApiRestWorldGaming.Services
             }
             return list;
         }
+
+        /// <summary>
+        /// Procesa la operación select con múltiples pasos
+        /// </summary>
+        public object parametersDynamic(object? Parameters)
+        {
+            var cleanParameters = ValidateAndCleanParameters(Parameters);
+            
+            return ConvertToDictionary(cleanParameters);
+        }
     }
 } 

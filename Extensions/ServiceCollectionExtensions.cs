@@ -31,6 +31,10 @@ namespace ApiRestWorldGaming.Extensions
             // Registrar el servicio de filtros dinámicos
             services.AddScoped<DynamicFilterService>();
 
+            // Registrar servicios específicos de entidades
+            services.AddScoped<IJuegosService, JuegosService>();
+            services.AddScoped<IPaletasJuegoService, PaletasJuegoService>();
+
             // Registrar el servicio de almacenamiento de imágenes
             var storageType = configuration["Storage:Type"] ?? "Local";
             
