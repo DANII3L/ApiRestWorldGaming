@@ -1,8 +1,11 @@
+using ApiRestWorldGaming.Models.Attributes;
+
 /// <summary>
 /// Clase para el cambio de contraseña
 /// </summary>
 namespace ApiRestWorldGaming.Models.Dtos
 {
+    [EntityName("cambio_password_request")]
     public class CambioPasswordRequest
     {
         /// <summary>

@@ -1,10 +1,15 @@
 using System.ComponentModel.DataAnnotations;
+using ApiRestWorldGaming.Models.Attributes;
 
 namespace ApiRestWorldGaming.Models
 {
+    [EntityName("paletas_juego")]
     public class PaletasJuego
     {
         public int Id { get; set; }
+
+        [Required]
+        public int JuegoId { get; set; }
 
         [Required]
         [StringLength(7, MinimumLength = 7, ErrorMessage = "El color primario debe tener exactamente 7 caracteres (#RRGGBB)")]

@@ -1,4 +1,5 @@
 using ApiRestWorldGaming.Models;
+using ApiRestWorldGaming.Models.Dtos;
 
 namespace ApiRestWorldGaming.Services.Interface
 {
@@ -6,7 +7,8 @@ namespace ApiRestWorldGaming.Services.Interface
     {
         Task<PaletasJuego> CreateAsync(PaletasJuego paleta);
         Task<bool> CreateAsync(List<PaletasJuego> paletas);
-        Task<bool> UpdateAsync(int id, List<PaletasJuego> paletas);
+        Task<bool> UpdateAsync(int id, PaletasJuego paletas);
         Task<bool> DeleteAsync(int id);
+        Task<PagedResult<PaletasJuegoResponse>> GetAllAsync();
     }
 }

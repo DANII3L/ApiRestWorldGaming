@@ -18,6 +18,17 @@ namespace ApiRestWorldGaming.Controllers
         }
 
         /// <summary>
+        /// Obtiene todas las paletas de colores
+        /// </summary>
+        /// <returns>Paletas de colores</returns>
+        [HttpGet]
+        public async Task<IActionResult> GetAll()
+        {
+            var result = await _paletasJuegoService.GetAllAsync();
+            return OkResponse(result);
+        }
+
+        /// <summary>
         /// Crea una nueva paleta de colores
         /// </summary>
         /// <param name="paleta">Datos de la paleta de colores a crear</param>

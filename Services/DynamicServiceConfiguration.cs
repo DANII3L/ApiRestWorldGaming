@@ -1,4 +1,5 @@
 using ApiRestWorldGaming.Services.Interface;
+using ApiRestWorldGaming.Models.Attributes;
 using System.Reflection;
 
 namespace ApiRestWorldGaming.Services
@@ -26,14 +27,14 @@ namespace ApiRestWorldGaming.Services
                 // Obtener el assembly actual
                 var assembly = Assembly.GetExecutingAssembly();
                 
-                // Obtener todos los tipos del namespace ApiRestWorldGaming.Models
+                // Obtener todos los tipos del namespace ApiRestWorldGaming.Models y ApiRestWorldGaming.Models.Dtos
                 var modelTypes = assembly.GetTypes()
-                    .Where(t => t.Namespace == "ApiRestWorldGaming.Models" && 
-                               !t.Namespace!.Contains("Dtos") && 
+                    .Where(t => (t.Namespace == "ApiRestWorldGaming.Models" || 
+                                t.Namespace == "ApiRestWorldGaming.Models.Dtos") &&
                                !t.Namespace!.Contains("Enums") &&
+                               !t.Namespace!.Contains("Dynamic") &&
                                t.IsClass && 
                                !t.IsAbstract &&
-                               !t.Name.EndsWith("Dto") &&
                                !t.Name.EndsWith("Parameters") &&
                                !t.Name.EndsWith("Paginacion") &&
                                !t.Name.EndsWith("Result"))
@@ -41,7 +42,7 @@ namespace ApiRestWorldGaming.Services
 
                 foreach (var type in modelTypes)
                 {
-                    var entityKey = ConvertTypeNameToEntityKey(type.Name);
+                    var entityKey = GetEntityKey(type);
                     _validEntityTypes[entityKey] = type;
                 }
             }
@@ -49,6 +50,22 @@ namespace ApiRestWorldGaming.Services
             {
                 throw new Exception($"Error al auto-detectar tipos de entidades: {ex.Message}");
             }
+        }
+
+        /// <summary>
+        /// Obtiene la clave de entidad para un tipo, priorizando el atributo EntityName si existe
+        /// </summary>
+        private string GetEntityKey(Type type)
+        {
+            // Buscar el atributo EntityName
+            var entityNameAttribute = type.GetCustomAttribute<EntityNameAttribute>();
+            if (entityNameAttribute != null)
+            {
+                return entityNameAttribute.EntityName.ToLower();
+            }
+
+            // Si no tiene el atributo, usar la conversión por defecto
+            return ConvertTypeNameToEntityKey(type.Name);
         }
 
         /// <summary>

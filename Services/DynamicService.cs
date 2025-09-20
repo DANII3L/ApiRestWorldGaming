@@ -2,6 +2,7 @@ using ApiRestWorldGaming.Models;
 using ApiRestWorldGaming.Models.Dtos;
 using ApiRestWorldGaming.Services.Interface;
 using System.Reflection;
+using System.Text.Json;
 
 namespace ApiRestWorldGaming.Services
 {
@@ -11,13 +12,15 @@ namespace ApiRestWorldGaming.Services
         private readonly IRequestService _requestService;
         private readonly IDynamicServiceConfiguration _configuration;
         private readonly DynamicFilterService _filterService;
+        private readonly DynamicObjectCreatorService _objectCreator;
 
-        public DynamicService(IDataService dataService, IRequestService requestService, IDynamicServiceConfiguration configuration, DynamicFilterService filterService)
+        public DynamicService(IDataService dataService, IRequestService requestService, IDynamicServiceConfiguration configuration, DynamicFilterService filterService, DynamicObjectCreatorService objectCreator)
         {
             _dataService = dataService;
             _requestService = requestService;
             _configuration = configuration;
             _filterService = filterService;
+            _objectCreator = objectCreator;
         }
 
         /// <summary>
@@ -29,7 +32,7 @@ namespace ApiRestWorldGaming.Services
             var parameters = _filterService.parametersDynamic(request.Parameters);
 
             ValidateEntityType(entityType);
-            var result = await ExecuteProcedureAsync(entityType, request.Operation, parameters);
+            var result = await ExecuteProcedureAsync(entityType, request.Operation, parameters, request.ProcedureSuffix);
             ValidateResult(result.Data, entityType);
 
             return CreatePagedResult<T>(result.Data);
@@ -162,8 +165,8 @@ namespace ApiRestWorldGaming.Services
         /// <summary>
         /// Método helper para ejecutar procedimientos de forma genérica
         /// </summary>
-        private async Task<ApiResponse<object>> ExecuteProcedureAsync(string entityType, string operation, object? model = null) => 
-            await (operation == "upsert" && model is IEnumerable<object> models ? ExecuteMethodMultipleDynamicAsync(operation, models) : ExecuteMethodDynamicAsync(entityType, operation, model));
+        private async Task<ApiResponse<object>> ExecuteProcedureAsync(string entityType, string operation, object? model = null, string? procedureSuffix = null) => 
+            await (operation == "upsert" && model is IEnumerable<object> models ? ExecuteMethodMultipleDynamicAsync(operation, models) : ExecuteMethodDynamicAsync(entityType, operation, model, procedureSuffix));
 
         private async Task<ApiResponse<object>> ExecuteMethodMultipleDynamicAsync(string operation, IEnumerable<object> models)
         {
@@ -206,14 +209,18 @@ namespace ApiRestWorldGaming.Services
                 throw new ArgumentException("Cada elemento del array debe ser un diccionario con una sola clave (el tipo de entidad).");
         }
 
-        private async Task<ApiResponse<object>> ExecuteMethodDynamicAsync(string entityType, string operation, object? model)
+        private async Task<ApiResponse<object>> ExecuteMethodDynamicAsync(string entityType, string operation, object? model, string? procedureSuffix = null)
         {
             // Lógica normal (un solo modelo)
             var entityTypeFromDictSingle = _configuration.GetEntityType(entityType);
             if (entityTypeFromDictSingle == null)
                 throw new ArgumentException($"Tipo de entidad '{entityType}' no encontrado en ValidEntityTypes");
 
-            var procedureNameSingle = $"crud_{operation}_{entityType.ToLower()}";
+            // Construir el nombre del procedimiento con el sufijo si está disponible
+            var baseEntityType = entityType.ToLower();
+            var procedureNameSingle = string.IsNullOrEmpty(procedureSuffix) 
+                ? $"crud_{operation}_{baseEntityType}"
+                : $"crud_{operation}_{procedureSuffix}";
 
             // Convertir Dictionary a objeto anónimo si es necesario
             var processedModelSingle = ConvertDictionaryToAnonymousObject(model);
@@ -228,19 +235,18 @@ namespace ApiRestWorldGaming.Services
         }
 
         /// <summary>
-        /// Convierte Dictionary a ExpandoObject para compatibilidad con procedimientos almacenados
+        /// Convierte Dictionary a objeto anónimo para compatibilidad con procedimientos almacenados
         /// </summary>
         private object? ConvertDictionaryToAnonymousObject(object? model)
         {
             if (model is Dictionary<string, object> dict && dict.Any())
             {
-                var expando = new System.Dynamic.ExpandoObject() as IDictionary<string, object>;
-                foreach (var kvp in dict) expando[kvp.Key] = kvp.Value;
-                return expando;
+                return _objectCreator.CreateAnonymousObject(dict);
             }
 
             return model;
         }
+
 
         /// <summary>
         /// Crea un PagedResult desde los datos de la respuesta

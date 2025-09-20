@@ -36,6 +36,9 @@ namespace ApiRestWorldGaming.Services
                 new { Correo = loginRequestDto.Correo}
             );
 
+            if (!result.IsSuccess)
+                throw new Exception($"Error al iniciar sesión: {result.Message}");
+
             var authResponse = result.Data.FirstOrDefault();
 
             if (authResponse == null || !_passwordArgon2.VerifyArgon2(loginRequestDto.Password, authResponse?.Password))

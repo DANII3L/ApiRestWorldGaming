@@ -18,6 +18,18 @@ namespace ApiRestWorldGaming.Controllers
         }
 
         /// <summary>
+        /// Obtiene todos los juegos
+        /// </summary>
+        /// <returns>Juegos</returns>
+        [HttpGet]
+        [AllowAnonymous]
+        public async Task<IActionResult> GetAll()
+        {
+            var result = await _juegosService.GetAllAsync();
+            return OkResponse(result);
+        }
+
+        /// <summary>
         /// Crea un nuevo juego
         /// </summary>
         /// <param name="juegoDto">Datos del juego a crear</param>
@@ -38,6 +50,18 @@ namespace ApiRestWorldGaming.Controllers
             {
                 return BadRequestResponse($"Error creando el juego: {ex.Message}");
             }
+        }
+
+        /// <summary>
+        /// Obtiene un juego por su ID
+        /// </summary>
+        /// <param name="id">ID del juego</param>
+        /// <returns>Juego</returns>
+        [HttpGet("{id}")]
+        public async Task<IActionResult> GetById(int id)
+        {
+            var juego = await _juegosService.GetByIdAsync(id);
+            return OkResponse(juego);
         }
 
         /// <summary>

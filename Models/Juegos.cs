@@ -1,8 +1,10 @@
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using ApiRestWorldGaming.Models.Attributes;
 
 namespace ApiRestWorldGaming.Models
 {
+    [EntityName("juegos")]
     public class Juegos
     {
         public int Id { get; set; }
@@ -15,7 +17,7 @@ namespace ApiRestWorldGaming.Models
         public string? Descripcion { get; set; }
 
         [StringLength(50, ErrorMessage = "La categoría no puede exceder 50 caracteres")]
-        public string? Categoria { get; set; }
+        public string? CategoriaId { get; set; }
 
         [StringLength(50, ErrorMessage = "La dificultad no puede exceder 50 caracteres")]
         public string? Dificultad { get; set; }
@@ -38,8 +40,6 @@ namespace ApiRestWorldGaming.Models
         [StringLength(500, ErrorMessage = "La URL del logo no puede exceder 500 caracteres")]
         public string? Logo { get; set; }
         public bool IsActive { get; set; } = true;
-        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
-        public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
-        public List<PaletasJuego>? PaletasJuego { get; set; }
+        public PaletasJuego? PaletasJuego { get; set; }
     }
 }

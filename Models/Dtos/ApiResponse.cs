@@ -1,5 +1,8 @@
+using ApiRestWorldGaming.Models.Attributes;
+
 namespace ApiRestWorldGaming.Models.Dtos;
 
+[EntityName("api_response")]
 public class ApiResponse<T>
 {
     public bool Success { get; set; }

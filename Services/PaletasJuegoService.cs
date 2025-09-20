@@ -18,7 +18,7 @@ namespace ApiRestWorldGaming.Services
         {
             try
             {
-                var result = await _dataService.EjecutarProcedimientoAsync<PaletasJuego>("crud_upsert_paletasjuego", paleta);
+                var result = await _dataService.EjecutarProcedimientoAsync<PaletasJuego>("crud_upsert_paletas_juego", paleta);
                 
                 if (!result.IsSuccess)
                     throw new Exception($"Error al crear la paleta de colores: {result.Message}");
@@ -35,7 +35,7 @@ namespace ApiRestWorldGaming.Services
         {
             try
             {
-                var result = await _dataService.InsertarDatosMasivamenteAsync<PaletasJuego>("crud_upsert_paletasjuego", paletas);
+                var result = await _dataService.InsertarDatosMasivamenteAsync<PaletasJuego>("crud_upsert_paletas_juego", paletas);
                 if (!result.IsSuccess)
                     throw new Exception($"Error al crear las paletas de colores: {result.Message}");
                 
@@ -47,11 +47,11 @@ namespace ApiRestWorldGaming.Services
             }
         }
 
-        public async Task<bool> UpdateAsync(int id, List<PaletasJuego> paletas)
+        public async Task<bool> UpdateAsync(int id, PaletasJuego paletas)
         {
             try
             {
-                var result = await _dataService.ActualizarDatosMasivamenteAsync<PaletasJuego>("crud_upsert_paletasjuego", paletas, "Id");
+                var result = await _dataService.EjecutarProcedimientoAsync<PaletasJuego>("crud_upsert_paletas_juego", paletas);
                 
                 if (!result.IsSuccess)
                     throw new Exception($"Error al actualizar la paleta de colores: {result.Message}");
@@ -72,7 +72,7 @@ namespace ApiRestWorldGaming.Services
                 if (paletaExistente == null)
                     throw new Exception($"No se encontró la paleta de colores con ID: {id}");
 
-                var result = await _dataService.EjecutarProcedimientoAsync<PaletasJuego>("crud_delete_paletasjuego", new { Id = id });
+                var result = await _dataService.EjecutarProcedimientoAsync<PaletasJuego>("crud_delete_paletas_juego", new { Id = id });
                 
                 if (!result.IsSuccess)
                     throw new Exception($"Error al eliminar la paleta de colores: {result.Message}");
@@ -89,6 +89,16 @@ namespace ApiRestWorldGaming.Services
         {
             var result = await _dynamicService.ExecuteMethodDynamicAsync<PaletasJuego>(new DynamicRequestDto { EntityType = "paletasjuego", Parameters = new { Id = id } });
             return result.ListFind.FirstOrDefault();
+        }
+
+        public async Task<PagedResult<PaletasJuegoResponse>> GetAllAsync()
+        {
+            var result = await _dynamicService.ExecuteMethodDynamicAsync<PaletasJuegoResponse>(new DynamicRequestDto 
+            { 
+                EntityType = "paletas_juego_response", 
+                ProcedureSuffix = "paletas_juego" 
+            });
+            return result;
         }
     }
 }

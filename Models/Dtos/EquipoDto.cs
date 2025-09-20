@@ -1,5 +1,8 @@
+using ApiRestWorldGaming.Models.Attributes;
+
 namespace ApiRestWorldGaming.Models.Dtos
 {
+    [EntityName("equipo_dto")]
     public class EquipoDto
     {
         public int Id { get; set; }
@@ -14,6 +17,7 @@ namespace ApiRestWorldGaming.Models.Dtos
         public DateTime? UpdatedAt { get; set; }
     }
 
+    [EntityName("equipo_create_dto")]
     public class EquipoCreateDto
     {
         public string Nombre { get; set; } = string.Empty;
@@ -22,6 +26,7 @@ namespace ApiRestWorldGaming.Models.Dtos
         public int CreadorId { get; set; }
     }
 
+    [EntityName("equipo_update_dto")]
     public class EquipoUpdateDto
     {
         public string? Nombre { get; set; }
@@ -32,6 +37,7 @@ namespace ApiRestWorldGaming.Models.Dtos
         public bool? IsActive { get; set; }
     }
 
+    [EntityName("equipo_with_images_dto")]
     public class EquipoWithImagesDto
     {
         public int Id { get; set; }

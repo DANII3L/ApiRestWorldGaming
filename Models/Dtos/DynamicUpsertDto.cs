@@ -1,7 +1,9 @@
 using System.ComponentModel.DataAnnotations;
+using ApiRestWorldGaming.Models.Attributes;
 
 namespace ApiRestWorldGaming.Models.Dtos
 {
+    [EntityName("dynamic_upsert_dto")]
     public class DynamicUpsertDto<T> where T : class
     {
         [Required]

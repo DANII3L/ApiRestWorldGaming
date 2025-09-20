@@ -1,5 +1,8 @@
+using ApiRestWorldGaming.Models.Attributes;
+
 namespace ApiRestWorldGaming.Models
 {
+    [EntityName("equipos")]
     public class Equipo
     {
         public int Id { get; set; }
