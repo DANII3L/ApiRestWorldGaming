@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
 using ApiRestWorldGaming.Interface;
-using System.ComponentModel.DataAnnotations;
 using ApiRestWorldGaming.Models.Dtos;
 using Microsoft.AspNetCore.Authorization;
 using ApiRestWorldGaming.Models;

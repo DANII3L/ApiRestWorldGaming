@@ -2,6 +2,7 @@ using ApiRestWorldGaming.Services;
 using ApiRestWorldGaming.Services.Interface;
 using ApiRestWorldGaming.Interface;
 using ApiRestWorldGaming.Security.Hashing;
+using ApiRestWorldGaming.Validators;
 using Microsoft.Extensions.Configuration;
 
 namespace ApiRestWorldGaming.Extensions
@@ -39,6 +40,10 @@ namespace ApiRestWorldGaming.Extensions
             services.AddScoped<IJuegosService, JuegosService>();
             services.AddScoped<IPaletasJuegoService, PaletasJuegoService>();
             services.AddScoped<ICategoriasJuegosService, CategoriasJuegosService>();
+            services.AddScoped<ITorneosService, TorneosService>();
+
+            // Registrar servicio de validación (validadores estáticos)
+            services.AddScoped<IValidatorService, ValidatorService>();
 
             // Registrar el servicio de almacenamiento de imágenes
             var storageType = configuration["Storage:Type"] ?? "Local";

@@ -92,7 +92,7 @@ namespace ApiRestWorldGaming.Services
 
         public async Task<PagedResult<JuegosResponse>> GetAllAsync()
         {
-            var result = await _dynamicService.ExecuteMethodDynamicAsync<JuegosResponse>(new DynamicRequestDto { EntityType = "juegos_response", ProcedureSuffix = "juegos" });
+            var result = await _dynamicService.ExecuteMethodDynamicAsync<JuegosResponse>(new DynamicRequestDto { EntityType = "juegos_response", ProcedureSuffix = "juegos", Parameters = new { IsActive = true } });
             return result;
         }
 

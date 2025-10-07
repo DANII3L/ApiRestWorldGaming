@@ -5,7 +5,6 @@ using ApiRestWorldGaming.Interface;
 using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
 using ApiRestWorldGaming.Services.Interface;
-using AutoMapper;
 using ApiRestWorldGaming.Models.Dtos;
 
 namespace ApiRestWorldGaming.Services
@@ -13,19 +12,15 @@ namespace ApiRestWorldGaming.Services
     public class AuthService : IAuth
     {
         private readonly IConfiguration _configuration;
-        private readonly IMapper _mapper;
         private readonly IDataService _dataService;
         private readonly IPasswordArgon2 _passwordArgon2;
-
         public AuthService(
             IConfiguration configuration,
             IDataService dataService,
-            IMapper mapper,
             IPasswordArgon2 passwordArgon2)
         {
             _configuration = configuration;
             _dataService = dataService;
-            _mapper = mapper;
             _passwordArgon2 = passwordArgon2;
         }
 

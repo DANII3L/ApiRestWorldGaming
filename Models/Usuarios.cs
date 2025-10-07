@@ -8,9 +8,8 @@ namespace ApiRestWorldGaming.Models
         public string Correo { get; set; } = string.Empty;
         public string Password { get; set; } = string.Empty;
         public string? Telefono { get; set; }
-        public string? Identificacion { get; set; }
-        public string? Avatar { get; set; }
         public string? IpPublica { get; set; }
+        public string? Alias { get; set; }
         public string Rol { get; set; } = "Usuario";
         public bool IsActive { get; set; } = true;
         public bool IsBanned { get; set; } = false;
@@ -18,5 +17,6 @@ namespace ApiRestWorldGaming.Models
         public string? MotivoBan { get; set; }
         public DateTime? CreatedAt { get; set; }
         public DateTime? UpdatedAt { get; set; }
+        public DateTime? Avatar { get; set; }
     }
 }
