@@ -33,6 +33,13 @@ namespace ApiRestWorldGaming.Services
 
             ValidateEntityType(entityType);
             var result = await ExecuteProcedureAsync(entityType, request.Operation, parameters, request.ProcedureSuffix);
+            
+            // Validar si la operación falló y lanzar excepción
+            if (!result.Success)
+            {
+                throw new Exception($"Error al ejecutar {request.Operation} en {entityType}: {result.Message}");
+            }
+            
             ValidateResult(result.Data, entityType);
 
             return CreatePagedResult<T>(result.Data);

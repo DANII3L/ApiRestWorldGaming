@@ -97,5 +97,45 @@ namespace ApiRestWorldGaming.Controllers
 
             return OkResponse("Se ha enviado un correo con instrucciones");
         }
+
+        /// <summary>
+        /// Inicio de sesión genérico con proveedores externos (Google, Steam, etc.)
+        /// El sistema detecta automáticamente el tipo de proveedor basado en el formato del token/ID
+        /// </summary>
+        /// <param name="request">Token o ID del proveedor externo</param>
+        /// <returns>Token de autenticación JWT</returns>
+        /// <summary>
+        /// Inicio de sesión genérico con proveedores externos (Google, Steam, etc.)
+        /// El sistema detecta automáticamente el tipo de proveedor basado en el formato del token/ID
+        /// </summary>
+        /// <param name="request">Token o ID del proveedor externo</param>
+        /// <returns>Token de autenticación JWT</returns>
+        [AllowAnonymous]
+        [HttpPost("login/external")]
+        public async Task<IActionResult> LoginExternal([FromBody] ExternalLoginRequestDto request)
+        {
+            try
+            {
+                var ipAddress = HttpContext.Items["IpAddress"] as string;
+
+                var (success, token, user) = await _authService.LoginExternalAsync(
+                    request.ProviderTokenOrId, 
+                    request.ProviderType, 
+                    ipAddress);
+                
+                if (!success)
+                    return UnauthorizedResponse("Token o ID inválido o no se pudo autenticar");
+
+                return OkResponse(new { token, user }, "Inicio de sesión externo exitoso");
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                return UnauthorizedResponse(ex.Message);
+            }
+            catch (Exception ex)
+            {
+                return BadRequestResponse(ex.Message);
+            }
+        }
     }
 }

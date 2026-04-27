@@ -12,7 +12,7 @@ namespace ApiRestWorldGaming.Models.Dtos
         public string? Imagen { get; set; }
         public string? Tag { get; set; }
         public int CreadorId { get; set; }
-        public bool IsActive { get; set; }
+        public bool IsActive { get; set; } = true;
         public DateTime? CreatedAt { get; set; }
         public DateTime? UpdatedAt { get; set; }
     }

@@ -17,6 +17,14 @@ namespace ApiRestWorldGaming.Security
 
         public async Task InvokeAsync(HttpContext context)
         {
+            // Permitir acceso a Swagger sin autenticación
+            var path = context.Request.Path.Value?.ToLower() ?? "";
+            if (path.StartsWith("/swagger") || path == "/" || path == "")
+            {
+                await _next(context);
+                return;
+            }
+
             var endpoint = context.GetEndpoint();
             if (endpoint?.Metadata?.GetMetadata<IAllowAnonymous>() != null)
             {

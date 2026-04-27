@@ -17,6 +17,6 @@ namespace ApiRestWorldGaming.Models
         public string? MotivoBan { get; set; }
         public DateTime? CreatedAt { get; set; }
         public DateTime? UpdatedAt { get; set; }
-        public DateTime? Avatar { get; set; }
+        public string? Avatar { get; set; }
     }
 }

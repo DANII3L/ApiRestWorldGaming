@@ -44,28 +44,43 @@ namespace ApiRestWorldGaming.Middlewares
         /// <param name="exception">Excepción capturada.</param>
         private static Task HandleExceptionAsync(HttpContext context, Exception exception)
         {
-            var code = HttpStatusCode.InternalServerError;
-
-            // Personaliza el código de estado según el tipo de excepción
-            if (exception is KeyNotFoundException)
-                code = HttpStatusCode.NotFound;
-            else if (exception is ArgumentException || exception is ArgumentNullException)
-                code = HttpStatusCode.BadRequest;
+            var (code, message) = MapExceptionToHttpResponse(exception);
 
             // Usar el mismo formato de respuesta que el resto de la aplicación
             var result = JsonSerializer.Serialize(new
             {
                 success = false,
-                message = exception.Message,
+                message = message,
                 data = (object?)null
             });
 
-            // Log simple a consola (puedes usar un logger real)
+            // Log a consola
             Console.WriteLine($"[ERROR] {exception.GetType().Name}: {exception.Message}");
+            if (exception.InnerException != null)
+            {
+                Console.WriteLine($"[INNER] {exception.InnerException.GetType().Name}: {exception.InnerException.Message}");
+            }
 
             context.Response.ContentType = "application/json";
             context.Response.StatusCode = (int)code;
             return context.Response.WriteAsync(result);
+        }
+
+        /// <summary>
+        /// Mapea excepciones a códigos de estado HTTP apropiados y mensajes de error
+        /// </summary>
+        private static (HttpStatusCode code, string message) MapExceptionToHttpResponse(Exception exception)
+        {
+            return exception switch
+            {
+                KeyNotFoundException => (HttpStatusCode.NotFound, exception.Message),
+                ArgumentException or ArgumentNullException => (HttpStatusCode.BadRequest, exception.Message),
+                InvalidOperationException => (HttpStatusCode.BadRequest, exception.Message),
+                UnauthorizedAccessException => (HttpStatusCode.Unauthorized, exception.Message),
+                NotImplementedException => (HttpStatusCode.NotImplemented, "Funcionalidad no implementada"),
+                TimeoutException => (HttpStatusCode.RequestTimeout, "La operación ha excedido el tiempo límite"),
+                _ => (HttpStatusCode.BadRequest, string.IsNullOrWhiteSpace(exception.Message) ? "Ha ocurrido un error en la operación" : exception.Message)
+            };
         }
     }
 

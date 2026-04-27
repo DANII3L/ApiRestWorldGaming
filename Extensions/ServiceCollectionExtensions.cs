@@ -16,9 +16,15 @@ namespace ApiRestWorldGaming.Extensions
 
             // Registrar el servicio de manejo de peticiones
             services.AddScoped<IRequestService, RequestService>();
+            
+            // Registrar el servicio de contexto de usuario
+            services.AddScoped<IUserContextService, UserContextService>();
 
             services.AddSingleton<IPasswordArgon2, PasswordHasher>();
             services.AddTransient<IAuth, AuthService>();
+            
+            // Registrar HttpClient para servicios externos
+            services.AddHttpClient();
             
             // Registrar el servicio de datos usando LibraryDBApi
             services.AddScoped<IDataService, DataService>();
@@ -41,6 +47,10 @@ namespace ApiRestWorldGaming.Extensions
             services.AddScoped<IPaletasJuegoService, PaletasJuegoService>();
             services.AddScoped<ICategoriasJuegosService, CategoriasJuegosService>();
             services.AddScoped<ITorneosService, TorneosService>();
+            services.AddScoped<IEquipoService, EquipoService>();
+            services.AddScoped<IEstadisticasEquipoService, EstadisticasEquipoService>();
+            services.AddScoped<IEstadisticasJugadorService, EstadisticasJugadorService>();
+            services.AddScoped<IJugadorEquipoService, JugadorEquipoService>();
 
             // Registrar servicio de validación (validadores estáticos)
             services.AddScoped<IValidatorService, ValidatorService>();

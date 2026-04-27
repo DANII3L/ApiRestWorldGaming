@@ -22,9 +22,9 @@ namespace ApiRestWorldGaming.Services
             try
             {
                 torneo.CreadorId = GetCurrentUserId();
-                
+
                 var result = await _dataService.EjecutarProcedimientoAsync<Torneos>("crud_upsert_torneos", torneo);
-        
+
                 if (!result.IsSuccess)
                     throw new Exception($"Error al crear el torneo: {result.Message}");
 
@@ -51,7 +51,7 @@ namespace ApiRestWorldGaming.Services
                     throw new ArgumentException($"No se encontró el torneo con ID: {torneo.Id}");
 
                 var result = await _dataService.EjecutarProcedimientoAsync<Torneos>("crud_upsert_torneos", torneo);
-                
+
                 if (!result.IsSuccess)
                     throw new Exception($"Error al actualizar el torneo: {result.Message}");
 
@@ -72,11 +72,11 @@ namespace ApiRestWorldGaming.Services
                     throw new Exception($"No se encontró el torneo con ID: {id}");
 
                 var result = await _dataService.EjecutarProcedimientoAsync<Torneos>("crud_delete_torneos", new { Id = id });
-                
+
                 if (!result.IsSuccess)
                     throw new Exception($"Error al eliminar el torneo: {result.Message}");
 
-                return true; 
+                return true;
             }
             catch (Exception ex)
             {
@@ -86,13 +86,20 @@ namespace ApiRestWorldGaming.Services
 
         public async Task<Torneos?> GetByIdAsync(int id)
         {
-            var result = await _dataService.EjecutarProcedimientoAsync<Torneos>("crud_select_torneos", new { Id = id });
-            return result.Data.FirstOrDefault();
+            try
+            {
+                var result = await _dataService.EjecutarProcedimientoAsync<Torneos>("crud_select_torneos", new { Id = id });
+                return result.Data.FirstOrDefault();
+            }
+            catch (Exception ex)
+            {
+                throw new Exception($"Error al obtener el torneo por ID: {ex.Message}");
+            }
         }
 
-        public async Task<PagedResult<Torneos>> GetAllAsync()
+        public async Task<PagedResult<Torneos>> GetAllAsync(bool? IsActive, string? Estado, string? JuegoId, string? Nombre, int? CreadorId)
         {
-            var result = await _dynamicService.ExecuteMethodDynamicAsync<Torneos>(new DynamicRequestDto { EntityType = "torneos", ProcedureSuffix = "torneos" });
+            var result = await _dynamicService.ExecuteMethodDynamicAsync<Torneos>(new DynamicRequestDto { EntityType = "torneos", ProcedureSuffix = "torneos", Parameters = new { IsActive, Estado, JuegoId, Nombre, CreadorId } });
             return result;
         }
     }

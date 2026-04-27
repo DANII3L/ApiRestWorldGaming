@@ -1,121 +1,157 @@
 using Microsoft.AspNetCore.Mvc;
-using ApiRestWorldGaming.Models.Dtos;
 using ApiRestWorldGaming.Services.Interface;
 using ApiRestWorldGaming.Models;
+using ApiRestWorldGaming.Models.Dtos;
+using Microsoft.AspNetCore.Authorization;
 
 namespace ApiRestWorldGaming.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
+    [Authorize]
     public class EquipoController : BaseApiController
     {
+        private readonly IEquipoService _equipoService;
         private readonly IStorageService _storageService;
         private readonly ILogger<EquipoController> _logger;
 
-        public EquipoController(IStorageService storageService, ILogger<EquipoController> logger)
+        public EquipoController(IEquipoService equipoService, IStorageService storageService, ILogger<EquipoController> logger)
         {
+            _equipoService = equipoService;
             _storageService = storageService;
             _logger = logger;
         }
 
         /// <summary>
-        /// Crea un equipo con logo e imagen
+        /// Obtiene todos los equipos
         /// </summary>
-        /// <param name="equipo">Datos del equipo</param>
-        /// <param name="logo">Logo del equipo (opcional)</param>
-        /// <param name="imagen">Imagen del equipo (opcional)</param>
-        /// <returns>Equipo creado</returns>
-        [HttpPost]
-        public async Task<ActionResult<ApiResponse<Equipo>>> CrearEquipo(
-            [FromForm] Equipo equipo, 
-            IFormFile? logo = null, 
-            IFormFile? imagen = null)
+        /// <returns>Lista de equipos</returns>
+        [HttpGet]
+        public async Task<IActionResult> GetAllEquipos()
         {
             try
             {
-                // Aquí normalmente guardarías en la base de datos
-                var nuevoEquipo = new Equipo
-                {
-                    Id = 1, // Esto vendría de la BD
-                    Nombre = equipo.Nombre,
-                    Descripcion = equipo.Descripcion,
-                    Tag = equipo.Tag,
-                    CreadorId = equipo.CreadorId,
-                    IsActive = true,
-                    CreatedAt = DateTime.UtcNow,
-                    UpdatedAt = DateTime.UtcNow
-                };
-
-                // Si se proporcionó un logo, subirlo
-                if (logo != null)
-                {
-                    try
-                    {
-                        var logoUrl = await _storageService.UploadImageAsync(logo, "equipos-logos");
-                        nuevoEquipo.Logo = logoUrl;
-                        
-                        _logger.LogInformation("Logo subido para equipo {EquipoId}: {LogoUrl}", nuevoEquipo.Id, logoUrl);
-                    }
-                    catch (ArgumentException ex)
-                    {
-                        return BadRequest(new ApiResponse<Equipo>
-                        {
-                            Success = false,
-                            Message = $"Error con el logo: {ex.Message}"
-                        });
-                    }
-                }
-
-                // Si se proporcionó una imagen, subirla
-                if (imagen != null)
-                {
-                    try
-                    {
-                        var imageUrl = await _storageService.UploadImageAsync(imagen, "equipos-imagenes");
-                        nuevoEquipo.Imagen = imageUrl;
-                        
-                        _logger.LogInformation("Imagen subida para equipo {EquipoId}: {ImageUrl}", nuevoEquipo.Id, imageUrl);
-                    }
-                    catch (ArgumentException ex)
-                    {
-                        return BadRequest(new ApiResponse<Equipo>
-                        {
-                            Success = false,
-                            Message = $"Error con la imagen: {ex.Message}"
-                        });
-                    }
-                }
-
-                // Convertir a DTO
-                var equipoDto = new Equipo
-                {
-                    Id = nuevoEquipo.Id,
-                    Nombre = nuevoEquipo.Nombre,
-                    Descripcion = nuevoEquipo.Descripcion,
-                    Logo = nuevoEquipo.Logo,
-                    Imagen = nuevoEquipo.Imagen,
-                    Tag = nuevoEquipo.Tag,
-                    CreadorId = nuevoEquipo.CreadorId,
-                    IsActive = nuevoEquipo.IsActive,
-                    CreatedAt = nuevoEquipo.CreatedAt,
-                    UpdatedAt = nuevoEquipo.UpdatedAt
-                };
-
-                return Ok(new ApiResponse<Equipo>
-                {
-                    Success = true,
-                    Data = equipoDto,
-                    Message = "Equipo creado exitosamente"
-                });
+                var equipos = await _equipoService.GetAllAsync();
+                return OkResponse(equipos, "Equipos obtenidos exitosamente");
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error al crear equipo");
-                return StatusCode(500, new ApiResponse<Equipo>
+                _logger.LogError(ex, "Error en obtener equipos: {Message}", ex.Message);
+                return BadRequestResponse($"Error al obtener los equipos: {ex.Message}");
+            }
+        }
+
+        /// <summary>
+        /// Obtiene un equipo por ID
+        /// </summary>
+        /// <param name="id">ID del equipo</param>
+        /// <returns>Equipo encontrado</returns>
+        [HttpGet("{id}")]
+        public async Task<IActionResult> GetEquipoById(int id)
+        {
+            try
+            {
+                var equipo = await _equipoService.GetByIdAsync(id);
+                if (equipo == null)
                 {
-                    Success = false,
-                    Message = "Error interno del servidor"
-                });
+                    return NotFoundResponse("Equipo no encontrado");
+                }
+
+                return OkResponse(equipo, "Equipo obtenido exitosamente");
+            }
+            catch (Exception ex)
+            {
+                return BadRequestResponse($"Error al obtener el equipo: {ex.Message}");
+            }
+        }
+
+        /// <summary>
+        /// Crea un equipo con logo e imagen
+        /// </summary>
+        /// <param name="request">Datos del equipo y archivos</param>
+        /// <returns>Equipo creado</returns>
+        [HttpPost]
+        [Route("CrearEquipo")]
+        public async Task<IActionResult> CrearEquipo([FromForm] EquipoCreateFormDto request)
+        {
+            try
+            {
+                if (!ModelState.IsValid)
+                    return BadRequestResponse("Datos de entrada inválidos");
+
+                var equipo = new Equipo
+                {
+                    Nombre = request.Nombre,
+                    Descripcion = request.Descripcion,
+                    Tag = request.Tag,
+                    CreadorId = request.CreadorId,
+                    IsActive = request.IsActive
+                };
+
+                // Si se proporcionó un logo, subirlo
+                if (request.Logo != null)
+                {
+                    var logoUrl = await _storageService.UploadImageAsync(request.Logo, "equipos-logos");
+                    equipo.Logo = logoUrl;
+                }
+
+                // Si se proporcionó una imagen, subirla
+                if (request.Imagen != null)
+                {
+                    var imageUrl = await _storageService.UploadImageAsync(request.Imagen, "equipos-imagenes");
+                    equipo.Imagen = imageUrl;
+                }
+
+                // Crear el equipo usando el servicio
+                var nuevoEquipo = await _equipoService.CreateAsync(equipo);
+
+                return OkResponse(nuevoEquipo, "Equipo creado exitosamente");
+            }
+            catch (Exception ex)
+            {
+                return BadRequestResponse($"Error al crear el equipo: {ex.Message}");
+            }
+        }
+
+        /// <summary>
+        /// Actualiza un equipo
+        /// </summary>
+        /// <param name="id">ID del equipo</param>
+        /// <param name="equipo">Datos actualizados del equipo</param>
+        /// <returns>Equipo actualizado</returns>
+        [HttpPut("{id}")]
+        public async Task<IActionResult> ActualizarEquipo(int id, [FromBody] Equipo equipo)
+        {
+            try
+            {
+                if (!ModelState.IsValid)
+                    return BadRequestResponse("Datos de entrada inválidos");
+
+                var equipoActualizado = await _equipoService.UpdateAsync(id, equipo);
+                return OkResponse(equipoActualizado, "Equipo actualizado exitosamente");
+            }
+            catch (Exception ex)
+            {
+                return BadRequestResponse($"Error al actualizar el equipo: {ex.Message}");
+            }
+        }
+
+        /// <summary>
+        /// Elimina un equipo
+        /// </summary>
+        /// <param name="id">ID del equipo</param>
+        /// <returns>Resultado de la eliminación</returns>
+        [HttpDelete("{id}")]
+        public async Task<IActionResult> EliminarEquipo(int id)
+        {
+            try
+            {
+                var resultado = await _equipoService.DeleteAsync(id);
+                return OkResponse(resultado, "Equipo eliminado exitosamente");
+            }
+            catch (Exception ex)
+            {
+                return BadRequestResponse($"Error al eliminar el equipo: {ex.Message}");
             }
         }
 
@@ -126,62 +162,57 @@ namespace ApiRestWorldGaming.Controllers
         /// <param name="logo">Nuevo logo</param>
         /// <returns>URL del nuevo logo</returns>
         [HttpPut("{id}/logo")]
-        public async Task<ActionResult<ApiResponse<string>>> ActualizarLogoEquipo(int id, IFormFile logo)
+        public async Task<IActionResult> ActualizarLogoEquipo(int id, IFormFile logo)
         {
             try
             {
                 if (logo == null)
                 {
-                    return BadRequest(new ApiResponse<string>
-                    {
-                        Success = false,
-                        Message = "No se proporcionó ningún logo"
-                    });
+                    return BadRequestResponse("No se proporcionó ningún logo");
                 }
 
-                // Aquí normalmente verificarías que el equipo existe en la BD
-                // var equipo = await _equipoService.GetByIdAsync(id);
-                // if (equipo == null) return NotFound();
+                // Verificar que el equipo existe
+                var equipoExistente = await _equipoService.GetByIdAsync(id);
+                if (equipoExistente == null)
+                {
+                    return NotFoundResponse("Equipo no encontrado");
+                }
 
                 // Eliminar logo anterior si existe
-                // if (!string.IsNullOrEmpty(equipo.Logo))
-                // {
-                //     await _storageService.DeleteImageAsync(equipo.Logo, "equipos/logos");
-                // }
+                if (!string.IsNullOrEmpty(equipoExistente.Logo))
+                {
+                    await _storageService.DeleteImageAsync(equipoExistente.Logo, "equipos-logos");
+                }
 
                 // Subir nuevo logo
                 var nuevoLogoUrl = await _storageService.UploadImageAsync(logo, "equipos-logos");
 
                 // Actualizar en la BD
-                // equipo.Logo = nuevoLogoUrl;
-                // equipo.UpdatedAt = DateTime.UtcNow;
-                // await _equipoService.UpdateAsync(equipo);
+                var equipo = new Equipo
+                {
+                    Id = id,
+                    Nombre = equipoExistente.Nombre,
+                    Descripcion = equipoExistente.Descripcion,
+                    Logo = nuevoLogoUrl,
+                    Imagen = equipoExistente.Imagen,
+                    Tag = equipoExistente.Tag,
+                    CreadorId = equipoExistente.CreadorId,
+                    IsActive = equipoExistente.IsActive
+                };
+
+                await _equipoService.UpdateAsync(id, equipo);
 
                 _logger.LogInformation("Logo actualizado para equipo {EquipoId}: {LogoUrl}", id, nuevoLogoUrl);
 
-                return Ok(new ApiResponse<string>
-                {
-                    Success = true,
-                    Data = nuevoLogoUrl,
-                    Message = "Logo actualizado exitosamente"
-                });
+                return OkResponse(nuevoLogoUrl, "Logo actualizado exitosamente");
             }
             catch (ArgumentException ex)
             {
-                return BadRequest(new ApiResponse<string>
-                {
-                    Success = false,
-                    Message = ex.Message
-                });
+                return BadRequestResponse($"Error al actualizar el logo: {ex.Message}");
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error al actualizar logo del equipo {EquipoId}", id);
-                return StatusCode(500, new ApiResponse<string>
-                {
-                    Success = false,
-                    Message = "Error interno del servidor"
-                });
+                return BadRequestResponse($"Error al actualizar el logo: {ex.Message}");
             }
         }
 
@@ -192,62 +223,57 @@ namespace ApiRestWorldGaming.Controllers
         /// <param name="imagen">Nueva imagen</param>
         /// <returns>URL de la nueva imagen</returns>
         [HttpPut("{id}/imagen")]
-        public async Task<ActionResult<ApiResponse<string>>> ActualizarImagenEquipo(int id, IFormFile imagen)
+        public async Task<IActionResult> ActualizarImagenEquipo(int id, IFormFile imagen)
         {
             try
             {
                 if (imagen == null)
                 {
-                    return BadRequest(new ApiResponse<string>
-                    {
-                        Success = false,
-                        Message = "No se proporcionó ninguna imagen"
-                    });
+                    return BadRequestResponse("No se proporcionó ninguna imagen");
                 }
 
-                // Aquí normalmente verificarías que el equipo existe en la BD
-                // var equipo = await _equipoService.GetByIdAsync(id);
-                // if (equipo == null) return NotFound();
+                // Verificar que el equipo existe
+                var equipoExistente = await _equipoService.GetByIdAsync(id);
+                if (equipoExistente == null)
+                {
+                    return NotFoundResponse("Equipo no encontrado");
+                }
 
                 // Eliminar imagen anterior si existe
-                // if (!string.IsNullOrEmpty(equipo.Imagen))
-                // {
-                //     await _storageService.DeleteImageAsync(equipo.Imagen, "equipos/imagenes");
-                // }
+                if (!string.IsNullOrEmpty(equipoExistente.Imagen))
+                {
+                    await _storageService.DeleteImageAsync(equipoExistente.Imagen, "equipos-imagenes");
+                }
 
                 // Subir nueva imagen
                 var nuevaImageUrl = await _storageService.UploadImageAsync(imagen, "equipos-imagenes");
 
                 // Actualizar en la BD
-                // equipo.Imagen = nuevaImageUrl;
-                // equipo.UpdatedAt = DateTime.UtcNow;
-                // await _equipoService.UpdateAsync(equipo);
+                var equipo = new Equipo
+                {
+                    Id = id,
+                    Nombre = equipoExistente.Nombre,
+                    Descripcion = equipoExistente.Descripcion,
+                    Logo = equipoExistente.Logo,
+                    Imagen = nuevaImageUrl,
+                    Tag = equipoExistente.Tag,
+                    CreadorId = equipoExistente.CreadorId,
+                    IsActive = equipoExistente.IsActive
+                };
+
+                await _equipoService.UpdateAsync(id, equipo);
 
                 _logger.LogInformation("Imagen actualizada para equipo {EquipoId}: {ImageUrl}", id, nuevaImageUrl);
 
-                return Ok(new ApiResponse<string>
-                {
-                    Success = true,
-                    Data = nuevaImageUrl,
-                    Message = "Imagen actualizada exitosamente"
-                });
+                return OkResponse(nuevaImageUrl, "Imagen actualizada exitosamente");
             }
             catch (ArgumentException ex)
             {
-                return BadRequest(new ApiResponse<string>
-                {
-                    Success = false,
-                    Message = ex.Message
-                });
+                return BadRequestResponse($"Error al actualizar la imagen: {ex.Message}");
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error al actualizar imagen del equipo {EquipoId}", id);
-                return StatusCode(500, new ApiResponse<string>
-                {
-                    Success = false,
-                    Message = "Error interno del servidor"
-                });
+                return BadRequestResponse($"Error al actualizar la imagen: {ex.Message}");
             }
         }
 
@@ -257,64 +283,51 @@ namespace ApiRestWorldGaming.Controllers
         /// <param name="id">ID del equipo</param>
         /// <returns>Resultado de la eliminación</returns>
         [HttpDelete("{id}/logo")]
-        public async Task<ActionResult<ApiResponse<bool>>> EliminarLogoEquipo(int id)
+        public async Task<IActionResult> EliminarLogoEquipo(int id)
         {
             try
             {
-                // Aquí normalmente obtendrías el equipo de la BD
-                // var equipo = await _equipoService.GetByIdAsync(id);
-                // if (equipo == null) return NotFound();
+                // Obtener el equipo de la BD
+                var equipo = await _equipoService.GetByIdAsync(id);
+                if (equipo == null)
+                {
+                    return NotFoundResponse("Equipo no encontrado");
+                }
 
-                // if (string.IsNullOrEmpty(equipo.Logo))
-                // {
-                //     return BadRequest(new ApiResponse<bool>
-                //     {
-                //         Success = false,
-                //         Message = "El equipo no tiene logo"
-                //     });
-                // }
+                if (string.IsNullOrEmpty(equipo.Logo))
+                    return BadRequestResponse("El equipo no tiene logo");
 
                 // Eliminar logo del almacenamiento
-                // var result = await _storageService.DeleteImageAsync(equipo.Logo, "equipos/logos");
-
-                // if (result)
-                // {
-                //     // Actualizar en la BD
-                //     equipo.Logo = null;
-                //     equipo.UpdatedAt = DateTime.UtcNow;
-                //     await _equipoService.UpdateAsync(equipo);
-                // }
-
-                // Simulación para el ejemplo
-                var result = true;
+                var result = await _storageService.DeleteImageAsync(equipo.Logo, "equipos-logos");
 
                 if (result)
                 {
-                    _logger.LogInformation("Logo eliminado del equipo {EquipoId}", id);
-                    return Ok(new ApiResponse<bool>
+                    // Actualizar en la BD
+                    var equipoActualizado = new Equipo
                     {
-                        Success = true,
-                        Data = true,
-                        Message = "Logo eliminado exitosamente"
-                    });
+                        Id = id,
+                        Nombre = equipo.Nombre,
+                        Descripcion = equipo.Descripcion,
+                        Logo = null,
+                        Imagen = equipo.Imagen,
+                        Tag = equipo.Tag,
+                        CreadorId = equipo.CreadorId,
+                        IsActive = equipo.IsActive
+                    };
+
+                    await _equipoService.UpdateAsync(id, equipoActualizado);
+
+                    _logger.LogInformation("Logo eliminado del equipo {EquipoId}", id);
+                    return OkResponse("Logo eliminado exitosamente");
                 }
                 else
                 {
-                    return NotFound(new ApiResponse<bool>
-                    {
-                        Success = false,
-                        Message = "No se pudo eliminar el logo"
-                    });
+                    return NotFoundResponse("No se pudo eliminar el logo");
                 }
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error al eliminar logo del equipo {EquipoId}", id);
-                return StatusCode(500, new ApiResponse<bool>
-                {
-                    Success = false,
-                    Message = "Error interno del servidor"
-                });
+                return BadRequestResponse($"Error al eliminar el logo: {ex.Message}");
             }
         }
 
@@ -324,64 +337,53 @@ namespace ApiRestWorldGaming.Controllers
         /// <param name="id">ID del equipo</param>
         /// <returns>Resultado de la eliminación</returns>
         [HttpDelete("{id}/imagen")]
-        public async Task<ActionResult<ApiResponse<bool>>> EliminarImagenEquipo(int id)
+        public async Task<IActionResult> EliminarImagenEquipo(int id)
         {
             try
             {
-                // Aquí normalmente obtendrías el equipo de la BD
-                // var equipo = await _equipoService.GetByIdAsync(id);
-                // if (equipo == null) return NotFound();
+                // Obtener el equipo de la BD
+                var equipo = await _equipoService.GetByIdAsync(id);
+                if (equipo == null)
+                {
+                    return NotFoundResponse("Equipo no encontrado");
+                }
 
-                // if (string.IsNullOrEmpty(equipo.Imagen))
-                // {
-                //     return BadRequest(new ApiResponse<bool>
-                //     {
-                //         Success = false,
-                //         Message = "El equipo no tiene imagen"
-                //     });
-                // }
+                if (string.IsNullOrEmpty(equipo.Imagen))
+                {
+                    return BadRequestResponse("El equipo no tiene imagen");
+                }
 
                 // Eliminar imagen del almacenamiento
-                // var result = await _storageService.DeleteImageAsync(equipo.Imagen, "equipos/imagenes");
-
-                // if (result)
-                // {
-                //     // Actualizar en la BD
-                //     equipo.Imagen = null;
-                //     equipo.UpdatedAt = DateTime.UtcNow;
-                //     await _equipoService.UpdateAsync(equipo);
-                // }
-
-                // Simulación para el ejemplo
-                var result = true;
+                var result = await _storageService.DeleteImageAsync(equipo.Imagen, "equipos-imagenes");
 
                 if (result)
                 {
-                    _logger.LogInformation("Imagen eliminada del equipo {EquipoId}", id);
-                    return Ok(new ApiResponse<bool>
+                    // Actualizar en la BD
+                    var equipoActualizado = new Equipo
                     {
-                        Success = true,
-                        Data = true,
-                        Message = "Imagen eliminada exitosamente"
-                    });
+                        Id = id,
+                        Nombre = equipo.Nombre,
+                        Descripcion = equipo.Descripcion,
+                        Logo = equipo.Logo,
+                        Imagen = null,
+                        Tag = equipo.Tag,
+                        CreadorId = equipo.CreadorId,
+                        IsActive = equipo.IsActive
+                    };
+
+                    await _equipoService.UpdateAsync(id, equipoActualizado);
+
+                    _logger.LogInformation("Imagen eliminada del equipo {EquipoId}", id);
+                    return OkResponse("Imagen eliminada exitosamente");
                 }
                 else
                 {
-                    return NotFound(new ApiResponse<bool>
-                    {
-                        Success = false,
-                        Message = "No se pudo eliminar la imagen"
-                    });
+                    return NotFoundResponse("No se pudo eliminar la imagen");
                 }
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error al eliminar imagen del equipo {EquipoId}", id);
-                return StatusCode(500, new ApiResponse<bool>
-                {
-                    Success = false,
-                    Message = "Error interno del servidor"
-                });
+                return BadRequestResponse($"Error al eliminar la imagen: {ex.Message}");
             }
         }
     }

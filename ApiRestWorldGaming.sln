@@ -1,0 +1,24 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.5.2.0
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ApiRestWorldGaming", "ApiRestWorldGaming.csproj", "{20A92B3D-A373-61CA-76A2-A3A166B4E4FC}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{20A92B3D-A373-61CA-76A2-A3A166B4E4FC}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{20A92B3D-A373-61CA-76A2-A3A166B4E4FC}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{20A92B3D-A373-61CA-76A2-A3A166B4E4FC}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{20A92B3D-A373-61CA-76A2-A3A166B4E4FC}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {145FD7A9-8A2D-4AAF-A6A3-AB2D2E7C34FC}
+	EndGlobalSection
+EndGlobal

@@ -61,11 +61,11 @@ namespace ApiRestWorldGaming.Services
 
 
 
-        public T GetParameter<T>(string name, T defaultValue = default(T))
+        public T GetParameter<T>(string name, T? defaultValue = default)
         {
             var context = _httpContextAccessor.HttpContext;
             if (context == null)
-                return defaultValue;
+                return defaultValue ?? default!;
 
             // 1. Query string
             var queryValue = context.Request.Query[name].ToString();

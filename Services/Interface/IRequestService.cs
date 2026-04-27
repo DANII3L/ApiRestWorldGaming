@@ -15,12 +15,12 @@ namespace ApiRestWorldGaming.Services.Interface
         /// <summary>
         /// Obtiene un parámetro específico de la petición (query string o body)
         /// </summary>
-        T GetParameter<T>(string name, T defaultValue = default(T));
+        T GetParameter<T>(string name, T? defaultValue = default);
 
         /// <summary>
         /// Obtiene el filtro de búsqueda de la petición
         /// </summary>
-        string GetSearchFilter();
+        string GetSearchFilter();   
 
         /// <summary>
         /// Establece parámetros de paginación directamente desde un objeto

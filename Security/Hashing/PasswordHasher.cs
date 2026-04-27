@@ -1,26 +1,26 @@
-using Konscious.Security.Cryptography;
 using System.Security.Cryptography;
 using System.Text;
 using ApiRestWorldGaming.Interface;
+using Konscious.Security.Cryptography;
 
 namespace ApiRestWorldGaming.Security.Hashing
 {
 
     public class PasswordHasher : IPasswordArgon2
     {
-        private const int SaltSize = 16; // 128 bits
-        private const int HashSize = 32; // 256 bits
-        private const int DegreeOfParallelism = 4; // Ajustable según los núcleos de CPU
-        private const int Iterations = 4; // Número de pasadas
-        private const int MemorySize = 65536; // 64 MB, ajustable según la RAM disponible
+        private const int SaltSize = 16;
+        private const int HashSize = 32;
 
+        /// <summary>
+        /// Crea un hash de la contraseña usando Argon2
+        /// </summary>
+        /// <param name="password">La contraseña a hashear</param>
+        /// <returns>El hash de la contraseña</returns>
         public string Argon2(string password)
         {
             var salt = new byte[SaltSize];
             using (var rng = RandomNumberGenerator.Create())
-            {
                 rng.GetBytes(salt);
-            }
 
             var hash = CreateArgon2Hash(password, salt);
 
@@ -31,20 +31,22 @@ namespace ApiRestWorldGaming.Security.Hashing
             return Convert.ToBase64String(combinedBytes);
         }
 
+        /// <summary>
+        /// Verifica si la contraseña es correcta usando Argon2
+        /// </summary>
+        /// <param name="password">La contraseña a verificar</param>
+        /// <param name="storedHash">El hash de la contraseña almacenada</param>
+        /// <returns>True si la contraseña es correcta, false en caso contrario</returns>
         public bool VerifyArgon2(string password, string storedHash)
         {
             if (string.IsNullOrWhiteSpace(password) || string.IsNullOrWhiteSpace(storedHash))
-            {
                 return false;
-            }
 
             try
             {
                 var combinedBytes = Convert.FromBase64String(storedHash);
                 if (combinedBytes.Length != SaltSize + HashSize)
-                {
                     return false;
-                }
 
                 var salt = new byte[SaltSize];
                 Buffer.BlockCopy(combinedBytes, 0, salt, 0, SaltSize);
@@ -58,22 +60,27 @@ namespace ApiRestWorldGaming.Security.Hashing
             }
             catch (FormatException)
             {
-                // El hash almacenado no es un Base64 válido
                 return false;
             }
         }
 
+        /// <summary>
+        /// Crea un hash de la contraseña usando Argon2
+        /// </summary>
+        /// <param name="password">La contraseña a hashear</param>
+        /// <param name="salt">El sal para el hash</param>
+        /// <returns>El hash de la contraseña</returns>
         private byte[] CreateArgon2Hash(string password, byte[] salt)
         {
             var argon2 = new Argon2id(Encoding.UTF8.GetBytes(password))
             {
                 Salt = salt,
-                DegreeOfParallelism = DegreeOfParallelism,
-                Iterations = Iterations,
-                MemorySize = MemorySize
+                DegreeOfParallelism = 4,
+                Iterations = 4,
+                MemorySize = 65536
             };
 
             return argon2.GetBytes(HashSize);
         }
     }
-} 
+}

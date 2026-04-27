@@ -25,11 +25,36 @@ namespace ApiRestWorldGaming.Controllers
         /// </summary>
         /// <returns>Torneos</returns>
         [HttpGet]
-        [AllowAnonymous]
-        public async Task<IActionResult> GetAll()
+        public async Task<IActionResult> GetAll([FromQuery] bool? IsActive, [FromQuery] string? Estado, [FromQuery] string? JuegoId, [FromQuery] string? Nombre, [FromQuery] int? CreadorId)
         {
-            var result = await _torneosService.GetAllAsync();
-            return OkResponse(result);
+            try
+            {
+                var result = await _torneosService.GetAllAsync(IsActive, Estado, JuegoId, Nombre, CreadorId);
+                return OkResponse(result);
+            }
+            catch (Exception ex)
+            {
+                return BadRequestResponse($"Error al obtener los torneos: {ex.Message}");
+            }
+        }
+
+        /// <summary>
+        /// Obtiene un torneo por su ID
+        /// </summary>
+        /// <param name="id">ID del torneo</param>
+        /// <returns>Torneo</returns>
+        [HttpGet("{id}")]
+        public async Task<IActionResult> GetById(int id)
+        {
+            try
+            {
+                var result = await _torneosService.GetByIdAsync(id);
+                return OkResponse(result);
+            }
+            catch (Exception ex)
+            {
+                return BadRequestResponse($"Error al obtener el torneo: {ex.Message}");
+            }
         }
 
         /// <summary>

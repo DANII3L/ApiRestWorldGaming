@@ -1,6 +1,4 @@
 using ApiRestWorldGaming.Extensions;
-using ApiRestWorldGaming.Middlewares;
-using ApiRestWorldGaming.Security;
 using Microsoft.OpenApi.Models;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -54,6 +52,15 @@ builder.Services.AddSwaggerGen(c =>
             new string[] {}
         }
     });
+
+    // Filtro temporalmente deshabilitado - causa errores con [FromForm] + IFormFile
+    // c.OperationFilter<SwaggerFileOperationFilter>();
+    
+    // Ignorar errores al generar esquemas para evitar que falle Swagger
+    c.CustomSchemaIds(type => type.FullName);
+    
+    // Configuración para manejar mejor los formularios
+    c.DescribeAllParametersInCamelCase();
 });
 
 builder.Services.AddAutoMapper(typeof(Program));
@@ -95,6 +102,7 @@ if (app.Environment.IsDevelopment())
 }
 else
 {
+    app.UseSwagger();
     app.UseSwaggerUI(c =>
     {
         c.SwaggerEndpoint("/swagger/v1/swagger.json", "ApiRestWorldGaming v1");
@@ -109,23 +117,23 @@ app.UseHttpsRedirection();
 app.UseCors("AllowWebApp");
 
 // Middleware de extracción de IP del usuario
-app.UseMiddleware<IpAddressMiddleware>();
+app.UseMiddleware<ApiRestWorldGaming.Middlewares.IpAddressMiddleware>();
 
 // Middleware de validación de presencia de token JWT
-app.UseMiddleware<JwtValidationMiddleware>();
+app.UseMiddleware<ApiRestWorldGaming.Security.JwtValidationMiddleware>();
 
 // Middleware de extracción automática de parámetros de paginación
-app.UseMiddleware<PaginationMiddleware>();
+app.UseMiddleware<ApiRestWorldGaming.Security.PaginationMiddleware>();
 
 // Middleware de autenticación y autorización
 app.UseAuthentication();
 app.UseAuthorization();
 
 // Middleware de manejo de errores JWT
-app.UseMiddleware<JwtErrorHandlingMiddleware>();
+app.UseMiddleware<ApiRestWorldGaming.Security.JwtErrorHandlingMiddleware>();
 
 // Middleware global de manejo de excepciones
-app.UseMiddleware<ExceptionMiddleware>();
+app.UseMiddleware<ApiRestWorldGaming.Middlewares.ExceptionMiddleware>();
 
 app.MapControllers();
 
